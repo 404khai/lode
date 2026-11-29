@@ -1,0 +1,67 @@
+# Full S3 compatibility run and warp benchmarks. Produces docs/s3-compat.md
+# and warp summaries as artifacts; commit them when they change.
+name: report
+on:
+  workflow_dispatch:
+  push: { tags: ["v*"] }
+  pull_request: { types: [labeled] }   # label a PR "report" to run it there
+
+# Skip label events for other labels.
+
+jobs:
+  s3compat:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'report'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: lode, POSTGRES_PASSWORD: lode, POSTGRES_DB: lode }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U lode" --health-interval 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: make build
+      - name: Start three veins and Adit
+        env:
+          LODE_LEDGER_DSN: postgres://lode:lode@localhost:5432/lode?sslmode=disable
+        run: |
+          for n in 1 2 3; do
+            LODE_VEIN_ID=vein$n LODE_VEIN_LISTEN=127.0.0.1:700$n LODE_VEIN_ZONE=z$n LODE_VEIN_DATA_DIR=$RUNNER_TEMP/vein$n \
+              LODE_METRICS_LISTEN=127.0.0.1:910$n nohup ./bin/lode-vein >"$RUNNER_TEMP/vein$n.log" 2>&1 &
+          done
+          nohup ./bin/lode-adit -config test/s3compat/adit.yaml >"$RUNNER_TEMP/adit.log" 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf localhost:9090/metrics | grep -q '^lode_cluster_veins_available 3' && exit 0; sleep 1
+          done
+          cat "$RUNNER_TEMP"/*.log; exit 1
+      - name: Every ceph/s3-tests case
+        timeout-minutes: 60
+        run: make s3compat-report
+      - uses: actions/upload-artifact@v4
+        with: { name: s3-compat, path: "docs/s3-compat.md" }
+
+  warp:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'report'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: make up
+      - name: Wait for six veins
+        run: |
+          for i in $(seq 1 90); do
+            curl -sf localhost:9090/metrics | grep -q '^lode_cluster_veins_available 6' && exit 0; sleep 1
+          done
+          exit 1
+      - run: WARP_DURATION=1m WARP_SECRET_KEY=$(awk '/secret_key:/{print $2; exit}' deploy/adit.example.yaml) make warp
+      - run: BENCH_COUNT=6 make bench | tee test/bench/micro.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: benchmarks, path: "test/bench/*.txt" }
+      - if: always()
+        run: make down

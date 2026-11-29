@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/404khai/lode/internal/tlsconf"
 )
 
 type Config struct {
@@ -22,6 +24,16 @@ type Config struct {
 	Smelter  Smelter  `yaml:"smelter"`
 	Strata   Strata   `yaml:"strata"`
 	Claim    Claim    `yaml:"claim"`
+	TLS      TLS      `yaml:"tls"`
+}
+
+// TLS configures certificates for Adit, Foreman and Lantern listeners and for
+// vein gRPC. With ca_file, veins require client certificates (mutual TLS).
+// Files are re-read when they change, so certificates rotate without a restart.
+type TLS struct {
+	CertFile string `yaml:"cert_file"`
+	KeyFile  string `yaml:"key_file"`
+	CAFile   string `yaml:"ca_file"`
 }
 
 // Strata configures lifecycle rules.
@@ -160,6 +172,9 @@ func applyEnv(cfg *Config) {
 		"LODE_VEIN_HOST":      &cfg.Vein.Host,
 		"LODE_VEIN_DATA_DIR":  &cfg.Vein.DataDir,
 		"LODE_ADIT_PLACEMENT": &cfg.Adit.Placement,
+		"LODE_TLS_CERT_FILE":  &cfg.TLS.CertFile,
+		"LODE_TLS_KEY_FILE":   &cfg.TLS.KeyFile,
+		"LODE_TLS_CA_FILE":    &cfg.TLS.CAFile,
 	} {
 		if v, ok := os.LookupEnv(env); ok {
 			*dst = v
@@ -250,4 +265,9 @@ func (c Config) ValidateVein() error {
 		return fmt.Errorf("config: vein.heartbeat must be positive")
 	}
 	return nil
+}
+
+// TLSFiles returns the certificate files for internal/tlsconf.
+func (c Config) TLSFiles() tlsconf.Files {
+	return tlsconf.Files{Cert: c.TLS.CertFile, Key: c.TLS.KeyFile, CA: c.TLS.CAFile}
 }

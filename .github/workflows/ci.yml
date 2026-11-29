@@ -122,3 +122,30 @@ jobs:
         with: { node-version: "24", cache: npm, cache-dependency-path: web/lantern/package-lock.json }
       - run: npm ci --no-fund --no-audit
       - run: npm run build   # typechecks, then bundles
+
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - run: FUZZTIME=20s make fuzz
+
+  bench:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: head }
+      - uses: actions/checkout@v4
+        with: { path: base, ref: "${{ github.event.pull_request.base.sha }}" }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: head/go.mod, cache-dependency-path: head/go.sum }
+      - name: Benchmarks on the base and the head, interleaved
+        run: |
+          for i in 1 2 3; do
+            (cd base && BENCH_COUNT=2 make bench >> ../base.txt 2>&1 || true)
+            (cd head && BENCH_COUNT=2 make bench >> ../head.txt)
+          done
+      - name: Fail on a regression over 30%
+        run: cd head && go run ./test/bench/regress -max 0.30 ../base.txt ../head.txt

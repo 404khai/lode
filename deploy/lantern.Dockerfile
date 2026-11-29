@@ -11,7 +11,9 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 go build -ldflags '-s -w' -o /out/lode-lantern ./cmd/lode-lantern
+ARG VERSION=dev
+ARG COMMIT=none
+RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X github.com/404khai/lode/internal/version.Version=${VERSION} -X github.com/404khai/lode/internal/version.Commit=${COMMIT}" -o /out/lode-lantern ./cmd/lode-lantern
 
 FROM gcr.io/distroless/static:nonroot
 COPY --from=build /out/lode-lantern /lode-lantern

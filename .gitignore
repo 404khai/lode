@@ -3,3 +3,5 @@
 coverage.out
 .DS_Store
 /test/s3compat/.s3-tests/
+test/s3compat/junit.xml
+test/bench/warp-*.txt

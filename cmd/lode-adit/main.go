@@ -32,6 +32,7 @@ import (
 	"github.com/404khai/lode/internal/strata"
 	"github.com/404khai/lode/internal/survey"
 	"github.com/404khai/lode/internal/tailings"
+	"github.com/404khai/lode/internal/tlsconf"
 	"github.com/404khai/lode/internal/version"
 )
 
@@ -75,6 +76,14 @@ func run() error {
 	if err := cfg.ValidateAdit(); err != nil {
 		return err
 	}
+	tlsServer, err := cfg.TLSFiles().Server(false)
+	if err != nil {
+		return err
+	}
+	tlsClient, err := cfg.TLSFiles().Client()
+	if err != nil {
+		return err
+	}
 	log := logging.New(os.Stderr, cfg.Log.Level, cfg.Log.Format, "adit")
 
 	reg := prometheus.NewRegistry()
@@ -105,7 +114,7 @@ func run() error {
 	}
 	veins := cluster.New(cluster.Options{
 		Ledger: led, Logger: log.With("component", "cluster"), Registerer: reg, Events: bus,
-		StaleAfter: cfg.Cluster.StaleAfter,
+		StaleAfter: cfg.Cluster.StaleAfter, TLS: tlsClient,
 		OnUnderReplicated: func(ctx context.Context, id nugget.ID) {
 			queueRepair(ctx, id, ledger.ReasonUnderReplicated, "")
 		},
@@ -181,7 +190,7 @@ func run() error {
 	})
 
 	servers := []*http.Server{
-		{Addr: cfg.Adit.Listen, Handler: srv, ReadHeaderTimeout: 10 * time.Second},
+		{Addr: cfg.Adit.Listen, Handler: srv, ReadHeaderTimeout: 10 * time.Second, TLSConfig: tlsServer},
 		{Addr: cfg.Metrics.Listen, Handler: metricsMux, ReadHeaderTimeout: 10 * time.Second},
 	}
 
@@ -189,7 +198,7 @@ func run() error {
 	for _, s := range servers {
 		log.Info("listening", "addr", s.Addr, "version", version.Version)
 		go func(s *http.Server) {
-			if err := s.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			if err := tlsconf.ListenAndServe(s); err != nil && !errors.Is(err, http.ErrServerClosed) {
 				errc <- err
 			}
 		}(s)

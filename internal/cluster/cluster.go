@@ -5,6 +5,7 @@ package cluster
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"io"
@@ -18,6 +19,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/backoff"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
@@ -59,7 +61,9 @@ type Options struct {
 	Backoff     time.Duration // how long to avoid a vein after a transport failure
 	RPCTimeout  time.Duration
 	DialOptions []grpc.DialOption
-	Now         func() time.Time
+	// TLS secures vein connections; nil dials in plaintext.
+	TLS *tls.Config
+	Now func() time.Time
 
 	// OnUnderReplicated is called after a degraded write (quorum but fewer
 	// than the wanted copies); OnCorrupt when a read finds a corrupt copy.
@@ -193,8 +197,12 @@ func (c *Client) dial(v ledger.VeinInfo) (*grpc.ClientConn, error) {
 	stamp := func(ctx context.Context) context.Context {
 		return metadata.AppendToOutgoingContext(ctx, vein.IdentityHeader, v.ID)
 	}
+	creds := insecure.NewCredentials()
+	if c.opts.TLS != nil {
+		creds = credentials.NewTLS(c.opts.TLS)
+	}
 	dial := append([]grpc.DialOption{
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithTransportCredentials(creds),
 		grpc.WithChainUnaryInterceptor(func(ctx context.Context, method string, req, reply any, cc *grpc.ClientConn,
 			invoker grpc.UnaryInvoker, opts ...grpc.CallOption) error {
 			return invoker(stamp(ctx), method, req, reply, cc, opts...)

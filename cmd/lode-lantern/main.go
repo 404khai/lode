@@ -25,6 +25,7 @@ import (
 	"github.com/404khai/lode/internal/lantern"
 	"github.com/404khai/lode/internal/ledger"
 	"github.com/404khai/lode/internal/logging"
+	"github.com/404khai/lode/internal/tlsconf"
 	"github.com/404khai/lode/internal/version"
 )
 
@@ -73,6 +74,14 @@ func run() error {
 	if cfg.Ledger.DSN == "" {
 		return errors.New("ledger.dsn (LODE_LEDGER_DSN) is required")
 	}
+	tlsServer, err := cfg.TLSFiles().Server(false)
+	if err != nil {
+		return err
+	}
+	tlsClient, err := cfg.TLSFiles().Client()
+	if err != nil {
+		return err
+	}
 	log := logging.New(os.Stderr, cfg.Log.Level, cfg.Log.Format, "lantern")
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -82,7 +91,7 @@ func run() error {
 	}
 	defer pool.Close()
 	led := ledger.New(pool)
-	veins := cluster.New(cluster.Options{Ledger: led, Logger: log.With("component", "cluster"), StaleAfter: cfg.Cluster.StaleAfter})
+	veins := cluster.New(cluster.Options{Ledger: led, Logger: log.With("component", "cluster"), StaleAfter: cfg.Cluster.StaleAfter, TLS: tlsClient})
 	defer veins.Close()
 	if err := veins.Refresh(ctx); err != nil {
 		return err
@@ -101,7 +110,7 @@ func run() error {
 			DefaultReplication: cfg.Adit.Replication, DefaultPlacement: cfg.Adit.Placement}),
 	})
 	go srv.Run(ctx)
-	hs := &http.Server{Addr: *listen, Handler: basicAuth(cfg.Adit.AccessKeys, srv), ReadHeaderTimeout: 10 * time.Second}
+	hs := &http.Server{Addr: *listen, Handler: basicAuth(cfg.Adit.AccessKeys, srv), ReadHeaderTimeout: 10 * time.Second, TLSConfig: tlsServer}
 	go func() {
 		<-ctx.Done()
 		c, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -109,7 +118,7 @@ func run() error {
 		_ = hs.Shutdown(c)
 	}()
 	log.Info("lantern serving", "listen", *listen, "ui", *uiDir, "version", version.Version)
-	if err := hs.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+	if err := tlsconf.ListenAndServe(hs); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
 	return nil

@@ -1,6 +1,7 @@
 name: lode
 
 x-vein: &vein
+  image: ghcr.io/404khai/lode-vein:${LODE_VERSION:-latest}
   build:
     context: ..
     args: { BIN: lode-vein }
@@ -56,6 +57,7 @@ services:
     volumes: [vein6:/data]
 
   adit:
+    image: ghcr.io/404khai/lode-adit:${LODE_VERSION:-latest}
     build:
       context: ..
       args: { BIN: lode-adit }
@@ -76,6 +78,7 @@ services:
   # Clients send "Authorization: Bearer lode:lodesecret". Add -allow-write
   # to the command to enable drain_vein, set_quota and the other write tools.
   foreman:
+    image: ghcr.io/404khai/lode-foreman:${LODE_VERSION:-latest}
     build:
       context: ..
       args: { BIN: lode-foreman }
@@ -88,6 +91,7 @@ services:
 
   # Cluster explorer on http://localhost:8080 (sign in with an access key / secret).
   lantern:
+    image: ghcr.io/404khai/lode-lantern:${LODE_VERSION:-latest}
     build:
       context: ..
       dockerfile: deploy/lantern.Dockerfile

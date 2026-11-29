@@ -23,6 +23,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus/collectors"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
 
 	lodev1 "github.com/404khai/lode/gen/lode/v1"
 	"github.com/404khai/lode/internal/assay"
@@ -73,6 +74,10 @@ func run() error {
 		return err
 	}
 	if err := cfg.ValidateVein(); err != nil {
+		return err
+	}
+	veinTLS, err := cfg.TLSFiles().Server(true)
+	if err != nil {
 		return err
 	}
 	id, err := veinID(cfg.Vein)
@@ -131,7 +136,11 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	gs := grpc.NewServer(append(vein.IdentityInterceptors(id), grpc.MaxRecvMsgSize(4<<20))...)
+	gopts := append(vein.IdentityInterceptors(id), grpc.MaxRecvMsgSize(4<<20))
+	if veinTLS != nil {
+		gopts = append(gopts, grpc.Creds(credentials.NewTLS(veinTLS)))
+	}
+	gs := grpc.NewServer(gopts...)
 	vs := vein.NewServer(store, id)
 	lodev1.RegisterVeinServiceServer(gs, vs)
 	errc := make(chan error, 2)

@@ -3,11 +3,21 @@
 Self-hostable, S3-compatible distributed object store in Go, with an MCP server (Foreman)
 for agents and a visual cluster explorer (Lantern).
 
-Status: **self-healing replicated object store: 3 copies across zones, failure detection, automatic repair and scrubbing, with multipart, versioning, dedup and GC.** See [AGENTS.md](AGENTS.md) for architecture and roadmap.
+Status: **v0.1.0.** Replication or erasure coding per bucket, dedup, failure detection and
+automatic repair, lifecycle rules and quotas, TLS, signed releases.
+See [AGENTS.md](AGENTS.md) for architecture, [CHANGELOG.md](CHANGELOG.md) for what shipped.
+
+- [S3 compatibility](docs/s3-compat.md): full ceph/s3-tests results by area
+- [Benchmarks](docs/benchmarks.md): warp and hot-path numbers, and the CI regression gate
+- [Security](docs/security.md): TLS, mutual TLS, certificate and key rotation, verifying releases
+- [Docs](https://lode-s3.vercel.app/docs)
 
 ## Quick start
 
 ```bash
+# signed release images (verify with cosign, see docs/security.md)
+LODE_VERSION=v0.1.0 docker compose -f deploy/docker-compose.yml up -d --no-build
+# or build from source
 make up                       # postgres + 6 veins + adit on :9000 (metrics/health on :9090)
 export AWS_ACCESS_KEY_ID=lode AWS_SECRET_ACCESS_KEY=lodesecret AWS_DEFAULT_REGION=us-east-1
 aws --endpoint-url http://localhost:9000 s3 mb s3://photos
@@ -86,6 +96,8 @@ Tools: `cluster_status`, `list_veins`, `vein_detail`, `disk_health`, `locate_obj
 make build test lint
 LODE_TEST_DSN=postgres://localhost/lode_test make test   # include Postgres-backed tests
 make up && make e2e && make corruption && make replication && make erasure && make lifecycle && make chaos
+make fuzz crash bench          # hardening: fuzz targets, kill -9 crash test, micro-benchmarks
+make warp s3compat-report       # S3 load test (needs make up) and the full s3-tests report
 ```
 
 Licensed under the [Apache License 2.0](LICENSE).

@@ -4,7 +4,7 @@ LDFLAGS := -s -w -X github.com/404khai/lode/internal/version.Version=$(VERSION) 
 BINS    := lode lode-adit lode-vein lode-foreman lode-lantern
 COMPOSE := docker compose -f deploy/docker-compose.yml
 
-.PHONY: build test lint proto up down e2e corruption dedup replication erasure lifecycle s3compat chaos lantern-ui lantern-watch lantern-check
+.PHONY: build test lint proto up down e2e corruption dedup replication erasure lifecycle s3compat chaos lantern-ui lantern-watch lantern-check s3compat-report fuzz bench bench-compare crash warp
 
 build:
 	@mkdir -p bin
@@ -58,3 +58,22 @@ lantern-watch:
 
 lantern-check:
 	test/e2e/lantern.sh check
+
+s3compat-report:
+	S3COMPAT_ALL=1 test/s3compat/run.sh
+
+fuzz:
+	test/fuzz.sh   # FUZZTIME per target, default 30s
+
+crash:
+	go test ./internal/vein -run TestCrashConsistency -count=1 -v
+
+bench:
+	go test -run '^$$' -bench . -count $${BENCH_COUNT:-6} ./internal/nugget ./internal/ec ./internal/vein
+
+# bench-compare BASE=old.txt HEAD=new.txt: fail if a median grew > 25%
+bench-compare:
+	go run ./test/bench/regress -max $${BENCH_MAX:-0.25} $(BASE) $(HEAD)
+
+warp:
+	test/bench/warp.sh
