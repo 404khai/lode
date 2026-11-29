@@ -269,7 +269,7 @@ export function Docs() {
       <aside className={`docs-side${menu ? ' open' : ''}`}>
         <div className="docs-side-top">
           <a className="docs-brand" href="/">
-            <img className="docs-brand-logo" src="/logo.webp" alt="" />
+            <img className="docs-brand-logo" src="/logo.png" alt="" />
             <span>lode</span>
             <small>Docs</small>
           </a>
