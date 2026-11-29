@@ -17,6 +17,16 @@ if [ ! -x "$S3TESTS_DIR/.venv/bin/python" ]; then
   "$S3TESTS_DIR/.venv/bin/pip" -q install -r "$S3TESTS_DIR/requirements.txt"
 fi
 
+if [ "${S3COMPAT_ALL:-}" = 1 ]; then
+  # Full run for docs/s3-compat.md: every case, failures expected.
+  cd "$S3TESTS_DIR"
+  S3TEST_CONF="$here/s3tests.conf" .venv/bin/python -m pytest -q -p no:cacheprovider --tb=no \
+    --junitxml="$here/junit.xml" s3tests/functional/test_s3.py || true
+  "$here/report.py" "$here/junit.xml" "$S3TESTS_COMMIT" > "$here/../../docs/s3-compat.md"
+  echo "wrote docs/s3-compat.md"
+  exit 0
+fi
+
 tests=()
 while IFS= read -r t; do tests+=("s3tests/functional/test_s3.py::$t"); done < <(grep -vE '^[[:space:]]*(#|$)' "$here/tests.txt")
 cd "$S3TESTS_DIR"

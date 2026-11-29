@@ -27,6 +27,7 @@ import (
 	"github.com/404khai/lode/internal/foreman"
 	"github.com/404khai/lode/internal/ledger"
 	"github.com/404khai/lode/internal/logging"
+	"github.com/404khai/lode/internal/tlsconf"
 	"github.com/404khai/lode/internal/version"
 )
 
@@ -74,6 +75,14 @@ func run() error {
 	if cfg.Ledger.DSN == "" {
 		return errors.New("ledger.dsn (LODE_LEDGER_DSN) is required")
 	}
+	tlsServer, err := cfg.TLSFiles().Server(false)
+	if err != nil {
+		return err
+	}
+	tlsClient, err := cfg.TLSFiles().Client()
+	if err != nil {
+		return err
+	}
 	if *httpAddr != "" && len(cfg.Adit.AccessKeys) == 0 {
 		return errors.New("HTTP transport needs at least one access key (adit.access_keys or LODE_ACCESS_KEY/LODE_SECRET_KEY)")
 	}
@@ -91,7 +100,7 @@ func run() error {
 	if err := led.Ping(ctx); err != nil {
 		return fmt.Errorf("ledger: %w", err)
 	}
-	veins := cluster.New(cluster.Options{Ledger: led, Logger: log.With("component", "cluster"), StaleAfter: cfg.Cluster.StaleAfter})
+	veins := cluster.New(cluster.Options{Ledger: led, Logger: log.With("component", "cluster"), StaleAfter: cfg.Cluster.StaleAfter, TLS: tlsClient})
 	defer veins.Close()
 	if err := veins.Refresh(ctx); err != nil {
 		return err
@@ -108,14 +117,14 @@ func run() error {
 		return f.Server().Run(ctx, &mcp.StdioTransport{})
 	}
 	handler := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return f.Server() }, nil)
-	srv := &http.Server{Addr: *httpAddr, Handler: authorize(cfg.Adit.AccessKeys, handler), ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{Addr: *httpAddr, Handler: authorize(cfg.Adit.AccessKeys, handler), ReadHeaderTimeout: 10 * time.Second, TLSConfig: tlsServer}
 	go func() {
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		_ = srv.Shutdown(shutdown)
 	}()
-	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+	if err := tlsconf.ListenAndServe(srv); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
 	return nil
