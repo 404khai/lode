@@ -4,5 +4,8 @@
   "buildCommand": "bun run build",
   "installCommand": "bun install --frozen-lockfile",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/docs/:path*", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/docs/:path*", "destination": "/index.html" },
+    { "source": "/changelog", "destination": "/index.html" }
+  ]
 }
