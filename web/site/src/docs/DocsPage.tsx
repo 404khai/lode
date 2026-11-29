@@ -1,93 +1,109 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { GH, GROUPS, PAGES, type DocPage } from './content'
+import '@fontsource-variable/funnel-display/wght.css'
+import '@fontsource-variable/geist-mono/wght.css'
+import { Icon } from './Icon'
+import { Ore } from './Ore'
+import { BounceSidebar } from './nexvyn/BounceSidebar'
+import { NavigationCompass } from './nexvyn/NavigationCompass'
+import { ScrollIndicator } from './nexvyn/ScrollIndicator'
+import { GH, PAGES, type DocPage } from './content'
 import './docs.css'
 
-// Structure follows Graft's docs: pages at /docs/<id>, /docs is the overview,
-// a grouped sidebar, ⌘K search, top tabs and an "on this page" rail.
+// Lode's docs follow Graft's docs (github.com/404khai/graft/tree/main/web/src/docs):
+// the same layout, components and paper palette, with Lode's illustrations and teal.
 
 const ROUTES = [{ id: 'overview', title: 'Overview' }, ...PAGES.map((p) => ({ id: p.id, title: p.title }))]
 const TABS = [
   { label: 'Documentation', id: 'overview' },
   { label: 'S3 compatibility', id: 's3-compatibility' },
-  { label: 'Foreman (MCP)', id: 'foreman' },
+  { label: 'MCP', id: 'foreman' },
   { label: 'CLI', id: 'cli' },
 ]
 
+/** Pages live at /docs/<id>; /docs is the overview. */
 export const docsHref = (id: string) => (id === 'overview' ? '/docs' : `/docs/${id}`)
 const known = (id: string | undefined) => (id && ROUTES.some((r) => r.id === id) ? id : undefined)
 const fromLocation = () =>
   known(location.pathname.match(/^\/docs\/([a-z0-9-]+)\/?$/)?.[1]) ?? known(location.hash.slice(1)) ?? 'overview'
-const slug = (s: string) => s.toLowerCase().replace(/\W+/g, '-').replace(/^-|-$/g, '')
 
-function Overview({ go }: { go: (id: string) => void }) {
+function TileArt({ page }: { page: DocPage }) {
+  return <img className={`doc-tile-art art-${page.art}`} src={`/art/${page.art}.svg`} alt="" />
+}
+
+function Overview() {
   return (
     <>
-      <section className="doc-banner">
-        <span className="eyebrow">Lode / Docs</span>
-        <h1>Lode documentation</h1>
-        <p>
-          Lode is a self-hostable, S3-compatible object store: content-addressed nuggets, replication or erasure
-          coding across veins, self-healing repair, lifecycle rules and quotas, an MCP server for agents and a live
-          cluster explorer.
-        </p>
-        <div className="doc-banner-actions">
-          <a className="btn btn-primary" href={docsHref('quickstart')} onClick={(e) => { e.preventDefault(); go('quickstart') }}>
-            Quickstart
-          </a>
-          <a className="btn btn-ghost" href={GH}>GitHub</a>
+      <section className="doc-banner" data-section-index={0}>
+        <div className="doc-banner-ore" aria-hidden="true">
+          <Ore kind="rock" className="dbo-rock" />
+          <Ore kind="pick" className="dbo-pick" style={{ '--r': '-18deg', '--d': '-3s' }} />
+          <Ore kind="shards" className="dbo-shards" style={{ '--r': '-8deg', '--d': '-1s' }} />
+          <Ore kind="nugget" className="dbo-nugget" style={{ '--r': '14deg', '--d': '-5s' }} />
         </div>
+        <div className="doc-banner-copy">
+          <span className="eyebrow">Lode / Docs</span>
+          <h1>Lode documentation</h1>
+          <p>
+            Lode is a self-hostable, S3-compatible object store: content-addressed nuggets, replication or erasure
+            coding across veins, self-healing repair, and an MCP server for agents. Drag the dial, or just scroll.
+          </p>
+        </div>
+        <NavigationCompass
+          className="doc-compass"
+          links={[
+            { angle: 345, label: 'Quickstart', href: '/docs/quickstart' },
+            { angle: 75, label: 'S3 API', href: '/docs/s3-compatibility' },
+            { angle: 165, label: 'MCP', href: '/docs/foreman' },
+            { angle: 255, label: 'Concepts', href: '/docs/architecture' },
+          ]}
+        />
       </section>
-      {GROUPS.map((g) => (
-        <section key={g} className="doc-section" id={slug(g)}>
-          <span className="eyebrow">{g}</span>
-          <div className="doc-grid">
-            {PAGES.filter((p) => p.group === g).map((p) => (
-              <a key={p.id} className="doc-tile" href={docsHref(p.id)} onClick={(e) => { e.preventDefault(); go(p.id) }}>
+
+      <section className="doc-section" data-section-index={1}>
+        <span className="eyebrow">Start here</span>
+        <div className="doc-grid">
+          {PAGES.map((p) => (
+            <a key={p.id} className="doc-tile" href={docsHref(p.id)}>
+              <div className="doc-tile-stage">
+                <TileArt page={p} />
+              </div>
+              <div className="doc-tile-copy">
                 <b>{p.title}</b>
                 <span>{p.summary}</span>
-              </a>
-            ))}
-          </div>
-        </section>
-      ))}
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
     </>
   )
 }
 
-function Page({ page, go }: { page: DocPage; go: (id: string) => void }) {
-  const i = PAGES.indexOf(page)
-  const prev = PAGES[i - 1]
-  const next = PAGES[i + 1]
+function Page({ page }: { page: DocPage }) {
+  const next = PAGES[PAGES.indexOf(page) + 1]
   return (
     <>
       <header className="doc-page-head">
+        <Ore kind={page.art} className="doc-page-peek" style={{ '--r': '-12deg' }} />
         <span className="eyebrow">{page.group}</span>
         <h1>{page.title}</h1>
         <p>{page.summary}</p>
       </header>
-      {page.sections.map((s) => (
-        <section key={s.title} className="doc-section doc-prose" id={slug(s.title)}>
-          <h2>
-            <a href={`#${slug(s.title)}`}>{s.title}</a>
-          </h2>
+      {page.sections.map((s, i) => (
+        <section key={s.title} className="doc-section doc-prose" data-section-index={i} id={s.title.toLowerCase().replace(/\W+/g, '-')}>
+          <h2>{s.title}</h2>
           {s.body}
         </section>
       ))}
-      <nav className="doc-pager">
-        {prev ? (
-          <a href={docsHref(prev.id)} onClick={(e) => { e.preventDefault(); go(prev.id) }}>
-            <span>Previous</span>
-            <b>← {prev.title}</b>
-          </a>
-        ) : <span />}
-        {next && (
-          <a className="next" href={docsHref(next.id)} onClick={(e) => { e.preventDefault(); go(next.id) }}>
-            <span>Next</span>
-            <b>{next.title} →</b>
-          </a>
-        )}
-      </nav>
+      {next && (
+        <a className="doc-next" href={docsHref(next.id)}>
+          <span>Next</span>
+          <b>
+            {next.title} <Icon name="arrow-right" />
+          </b>
+        </a>
+      )}
     </>
   )
 }
@@ -97,6 +113,7 @@ function Search({ onGo }: { onGo: (id: string) => void }) {
   const [q, setQ] = useState('')
   const [sel, setSel] = useState(0)
   const input = useRef<HTMLInputElement>(null)
+  const trigger = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -108,8 +125,17 @@ function Search({ onGo }: { onGo: (id: string) => void }) {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
+
   useEffect(() => {
-    if (open) input.current?.focus()
+    if (!open) return
+    input.current?.focus()
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const t = trigger.current
+    return () => {
+      document.body.style.overflow = prev
+      t?.focus()
+    }
   }, [open])
 
   const hits = useMemo(() => {
@@ -119,6 +145,7 @@ function Search({ onGo }: { onGo: (id: string) => void }) {
       [p.title, p.summary, p.keywords ?? '', ...p.sections.map((s) => s.title)].join(' ').toLowerCase().includes(term),
     )
   }, [q])
+
   const close = () => {
     setOpen(false)
     setQ('')
@@ -131,49 +158,71 @@ function Search({ onGo }: { onGo: (id: string) => void }) {
 
   return (
     <>
-      <button className="doc-search" onClick={() => setOpen(true)} aria-haspopup="dialog">
+      <button ref={trigger} className="doc-search" onClick={() => setOpen(true)} aria-haspopup="dialog">
+        <Icon name="search" />
         <span>Search…</span>
         <kbd>⌘K</kbd>
       </button>
+
       {open &&
         createPortal(
-          <div className="search-overlay" onMouseDown={(e) => e.target === e.currentTarget && close()}>
+          <div className="search-overlay docs-theme" onMouseDown={(e) => e.target === e.currentTarget && close()}>
             <div className="search-dialog" role="dialog" aria-modal="true" aria-label="Search the docs">
-              <input
-                ref={input}
-                value={q}
-                onChange={(e) => {
-                  setQ(e.target.value)
-                  setSel(0)
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') close()
-                  else if (e.key === 'ArrowDown') {
-                    e.preventDefault()
-                    setSel((i) => Math.min(i + 1, hits.length - 1))
-                  } else if (e.key === 'ArrowUp') {
-                    e.preventDefault()
-                    setSel((i) => Math.max(i - 1, 0))
-                  } else if (e.key === 'Enter' && hits[sel]) go(hits[sel].id)
-                }}
-                placeholder="Search the docs…"
-                aria-label="Search the docs"
-              />
-              <ul className="search-results" role="listbox">
-                {hits.length ? (
-                  hits.map((h, i) => (
-                    <li key={h.id} role="option" aria-selected={i === sel}>
-                      <button onMouseEnter={() => setSel(i)} onClick={() => go(h.id)}>
-                        <span className="hit-group">{h.group}</span>
-                        <b>{h.title}</b>
-                        <span className="hit-summary">{h.summary}</span>
-                      </button>
-                    </li>
-                  ))
-                ) : (
-                  <li className="empty">Nothing matches “{q}”.</li>
-                )}
-              </ul>
+              <Ore kind="crystal" className="sd-tree-l" />
+              <Ore kind="shards" className="sd-tree-r" style={{ '--d': '-3s' }} />
+              <Ore kind="nugget" className="sd-leaf" style={{ '--r': '150deg', '--d': '-1s' }} />
+              <div className="search-box">
+                <div className="search-field">
+                  <Icon name="search" />
+                  <input
+                    ref={input}
+                    value={q}
+                    onChange={(e) => {
+                      setQ(e.target.value)
+                      setSel(0)
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') close()
+                      else if (e.key === 'ArrowDown') {
+                        e.preventDefault()
+                        setSel((i) => Math.min(i + 1, hits.length - 1))
+                      } else if (e.key === 'ArrowUp') {
+                        e.preventDefault()
+                        setSel((i) => Math.max(i - 1, 0))
+                      } else if (e.key === 'Enter' && hits[sel]) go(hits[sel].id)
+                    }}
+                    placeholder="Search the docs…"
+                    aria-label="Search the docs"
+                    aria-controls="search-results"
+                    aria-activedescendant={hits[sel] ? `hit-${hits[sel].id}` : undefined}
+                  />
+                  <kbd>esc</kbd>
+                </div>
+                <ul className="search-results" id="search-results" role="listbox">
+                  {hits.length ? (
+                    hits.map((h, i) => (
+                      <li key={h.id} id={`hit-${h.id}`} role="option" aria-selected={i === sel}>
+                        <button onMouseEnter={() => setSel(i)} onClick={() => go(h.id)}>
+                          <span className="hit-group">{h.group}</span>
+                          <b>{h.title}</b>
+                          <span className="hit-summary">{h.summary}</span>
+                        </button>
+                      </li>
+                    ))
+                  ) : (
+                    <li className="empty">Nothing matches “{q}”.</li>
+                  )}
+                </ul>
+                <div className="search-foot">
+                  <span>
+                    <Icon name="up-down" size={14} /> to move
+                  </span>
+                  <span>
+                    <Icon name="enter" size={14} /> to open
+                  </span>
+                  <span>esc to close</span>
+                </div>
+              </div>
             </div>
           </div>,
           document.body,
@@ -182,46 +231,24 @@ function Search({ onGo }: { onGo: (id: string) => void }) {
   )
 }
 
-function OnThisPage({ titles }: { titles: readonly string[] }) {
-  const [active, setActive] = useState(titles[0])
-  useEffect(() => {
-    const obs = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
-        if (visible[0]) setActive(visible[0].target.id)
-      },
-      { rootMargin: '-80px 0px -60% 0px' },
-    )
-    titles.forEach((t) => {
-      const el = document.getElementById(slug(t))
-      if (el) obs.observe(el)
-    })
-    return () => obs.disconnect()
-  }, [titles])
-  return (
-    <nav className="docs-rail-nav">
-      <span className="eyebrow">On this page</span>
-      {titles.map((t) => (
-        <a key={t} href={`#${slug(t)}`} className={active === slug(t) || active === t ? 'active' : ''}>
-          {t}
-        </a>
-      ))}
-    </nav>
-  )
-}
-
 export function Docs() {
   const [route, setRoute] = useState(fromLocation)
   const [menu, setMenu] = useState(false)
   useEffect(() => {
+    document.body.classList.add('docs-body-bg')
     const id = fromLocation()
-    if (location.pathname.replace(/\/+$/, '') !== docsHref(id)) history.replaceState(null, '', docsHref(id) + location.hash)
+    if (location.pathname.replace(/\/+$/, '') !== docsHref(id)) history.replaceState(null, '', docsHref(id))
     const onPop = () => {
       setRoute(fromLocation())
       setMenu(false)
     }
     window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
+    window.addEventListener('hashchange', onPop)
+    return () => {
+      document.body.classList.remove('docs-body-bg')
+      window.removeEventListener('popstate', onPop)
+      window.removeEventListener('hashchange', onPop)
+    }
   }, [])
   useEffect(() => {
     const page = PAGES.find((p) => p.id === route)
@@ -234,14 +261,15 @@ export function Docs() {
     window.scrollTo(0, 0)
   }
   const page = PAGES.find((p) => p.id === route)
-  const titles = page ? page.sections.map((s) => s.title) : GROUPS
+  const sections = page ? page.sections.map((s) => s.title) : ['Overview', 'Start here']
+  const index = ROUTES.findIndex((r) => r.id === route)
 
   return (
-    <div className="docs">
+    <div className="docs docs-theme">
       <aside className={`docs-side${menu ? ' open' : ''}`}>
         <div className="docs-side-top">
           <a className="docs-brand" href="/">
-            <img src="/logo.webp" alt="" />
+            <img className="docs-brand-logo" src="/logo.webp" alt="" />
             <span>lode</span>
             <small>Docs</small>
           </a>
@@ -252,29 +280,17 @@ export function Docs() {
         </div>
         <div className="docs-side-body">
           <Search onGo={go} />
-          <a className={`docs-link${route === 'overview' ? ' active' : ''}`} href="/docs" onClick={(e) => { e.preventDefault(); go('overview') }}>
-            Overview
-          </a>
-          {GROUPS.map((g) => (
-            <div key={g} className="docs-group">
-              <span className="docs-group-title">{g}</span>
-              {PAGES.filter((p) => p.group === g).map((p) => (
-                <a
-                  key={p.id}
-                  className={`docs-link${route === p.id ? ' active' : ''}`}
-                  href={docsHref(p.id)}
-                  onClick={(e) => { e.preventDefault(); go(p.id) }}
-                  aria-current={route === p.id ? 'page' : undefined}
-                >
-                  {p.title}
-                </a>
-              ))}
-            </div>
-          ))}
+          <BounceSidebar items={ROUTES.map((r) => r.title)} value={index} onChange={(i) => go(ROUTES[i].id)} />
           <nav className="docs-out">
-            <a href={`${GH}/tree/main/docs/adr`}>ADRs ↗</a>
-            <a href={GH}>GitHub ↗</a>
-            <a href="/">Home</a>
+            <a href={`${GH}/tree/main/docs/adr`}>
+              ADRs <Icon name="external" size={13} />
+            </a>
+            <a href={GH}>
+              GitHub <Icon name="external" size={13} />
+            </a>
+            <a href="/">
+              Home <Icon name="external" size={13} />
+            </a>
           </nav>
         </div>
       </aside>
@@ -282,18 +298,26 @@ export function Docs() {
       <div className="docs-body">
         <nav className="docs-tabs" aria-label="Docs sections">
           {TABS.map((t) => (
-            <a key={t.id} href={docsHref(t.id)} onClick={(e) => { e.preventDefault(); go(t.id) }} aria-current={route === t.id ? 'page' : undefined}>
+            <a
+              key={t.id}
+              href={docsHref(t.id)}
+              onClick={(e) => {
+                e.preventDefault()
+                go(t.id)
+              }}
+              aria-current={route === t.id ? 'page' : undefined}
+            >
               {t.label}
             </a>
           ))}
         </nav>
         <main className="docs-main" key={route}>
-          {page ? <Page page={page} go={go} /> : <Overview go={go} />}
+          {page ? <Page page={page} /> : <Overview />}
         </main>
       </div>
 
       <aside className="docs-rail" aria-label="On this page">
-        <OnThisPage key={route} titles={titles} />
+        <ScrollIndicator key={route} sections={sections.map((title) => ({ id: title, title }))} />
       </aside>
     </div>
   )

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { OreKind } from './Ore'
 
 export const GH = 'https://github.com/404khai/lode'
 
@@ -25,8 +26,8 @@ export function Code({ children, lang = 'sh' }: { children: string; lang?: strin
 
 function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
   return (
-    <div className="doc-table">
-      <table>
+    <div className="doc-table-wrap">
+      <table className="doc-table">
         <thead>
           <tr>{head.map((h) => <th key={h}>{h}</th>)}</tr>
         </thead>
@@ -52,6 +53,8 @@ export type DocPage = {
   group: (typeof GROUPS)[number]
   summary: string
   keywords?: string
+  /** Illustration for the page's tile and header. */
+  art: OreKind
   sections: DocSection[]
 }
 
@@ -59,6 +62,7 @@ export const PAGES: DocPage[] = [
   // ------------------------------------------------------------------ Get started
   {
     id: 'quickstart',
+    art: 'crystal',
     title: 'Quickstart',
     group: 'Get started',
     summary: 'Run a six-vein Lode cluster with Docker Compose and store your first object in a few minutes.',
@@ -119,6 +123,7 @@ make chaos                                                 # kill a vein, corrup
   },
   {
     id: 'install',
+    art: 'cart',
     title: 'Install and configure',
     group: 'Get started',
     summary: 'Build the binaries, understand what each one does, and configure them with YAML or environment variables.',
@@ -177,6 +182,7 @@ LODE_VEIN_ADVERTISE=vein1.internal:7000 LODE_VEIN_ZONE=a LODE_VEIN_DATA_DIR=/dat
   },
   {
     id: 's3-clients',
+    art: 'shards',
     title: 'Using S3 clients',
     group: 'Get started',
     summary: 'Point the AWS CLI, SDKs and other S3 tools at Adit: endpoint, signing and addressing.',
@@ -236,6 +242,7 @@ lode bucket create hot -replication 2 -placement pinned:vein1,vein2,vein5`}</Cod
   // ------------------------------------------------------------------ Concepts
   {
     id: 'architecture',
+    art: 'vein',
     title: 'Architecture',
     group: 'Concepts',
     summary: 'The components of a Lode cluster and how a write and a read flow through them.',
@@ -291,6 +298,7 @@ lode bucket create hot -replication 2 -placement pinned:vein1,vein2,vein5`}</Cod
   },
   {
     id: 'durability',
+    art: 'nugget',
     title: 'Storage and durability',
     group: 'Concepts',
     summary: 'Content-defined chunking and dedup, replication and erasure coding, and what “durable” means.',
@@ -337,6 +345,7 @@ lode bucket create hot -replication 2 -placement pinned:vein1,vein2,vein5`}</Cod
   },
   {
     id: 'consistency',
+    art: 'shard',
     title: 'Consistency guarantees',
     group: 'Concepts',
     summary: 'What Lode promises about reads, writes, listings and deletes.',
@@ -369,6 +378,7 @@ lode bucket create hot -replication 2 -placement pinned:vein1,vein2,vein5`}</Cod
   },
   {
     id: 'healing',
+    art: 'pick',
     title: 'Failure detection and repair',
     group: 'Concepts',
     summary: 'How Canary, Assay and Smelter notice failures and restore full redundancy without client errors.',
@@ -410,6 +420,7 @@ lode bucket create hot -replication 2 -placement pinned:vein1,vein2,vein5`}</Cod
   },
   {
     id: 'placement',
+    art: 'rock',
     title: 'Placement and rebalancing',
     group: 'Concepts',
     summary: 'Survey strategies, failure domains, and how much data moves when a vein joins.',
@@ -446,6 +457,7 @@ lode bucket create hot -replication 2 -placement pinned:vein1,vein2,vein5`}</Cod
   // ------------------------------------------------------------------ Operate
   {
     id: 'operations',
+    art: 'cart',
     title: 'Operating a cluster',
     group: 'Operate',
     summary: 'Adding, draining and removing veins; watching repairs; what to check when something is wrong.',
@@ -485,6 +497,7 @@ lode vein remove vein4             # a dead vein: forget its copies (refuses if 
   },
   {
     id: 'lifecycle',
+    art: 'shards',
     title: 'Lifecycle and quotas',
     group: 'Operate',
     summary: 'Expire data, prune old versions, abort stale uploads, move cold data to erasure coding, and cap usage.',
@@ -528,6 +541,7 @@ lode quota list`}</Code>
   },
   {
     id: 'lantern',
+    art: 'lantern',
     title: 'Lantern',
     group: 'Operate',
     summary: 'The live cluster explorer: topology, repair flows, redundancy, objects and Foreman.',
@@ -563,6 +577,7 @@ lode-lantern -config adit.yaml -listen :8080 -ui web/lantern/dist   # sign in wi
   // ------------------------------------------------------------------ Reference
   {
     id: 's3-compatibility',
+    art: 'crystal',
     title: 'S3 compatibility',
     group: 'Reference',
     summary: 'Which S3 operations Lode supports, and how it scores on ceph/s3-tests.',
@@ -606,6 +621,7 @@ lode-lantern -config adit.yaml -listen :8080 -ui web/lantern/dist   # sign in wi
   },
   {
     id: 'foreman',
+    art: 'pick',
     title: 'Foreman (MCP)',
     group: 'Reference',
     summary: 'The MCP server that lets agents inspect and operate a Lode cluster.',
@@ -655,6 +671,7 @@ lode-foreman -config adit.yaml -http :9100 -allow-write                # Authori
   },
   {
     id: 'cli',
+    art: 'rock',
     title: 'CLI',
     group: 'Reference',
     summary: 'The lode operator CLI.',
@@ -677,6 +694,7 @@ lode version`}</Code>
   },
   {
     id: 'configuration',
+    art: 'nugget',
     title: 'Configuration reference',
     group: 'Reference',
     summary: 'Every configuration key, its default and its environment variable.',
@@ -717,6 +735,7 @@ lode version`}</Code>
   },
   {
     id: 'observability',
+    art: 'lantern',
     title: 'Metrics and events',
     group: 'Reference',
     summary: 'Prometheus metrics and the structured events Lantern and Foreman consume.',
