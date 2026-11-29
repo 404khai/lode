@@ -108,6 +108,8 @@ make erasure          # 4+2 bucket on 6 veins: reads with each pair of veins dow
 make lifecycle        # lifecycle rules under a +40-day skewed clock, and QuotaExceeded on overrun
 make chaos            # kills a vein and corrupts another under read load; waits for full redundancy, zero client errors
 make lantern-ui       # build the Lantern UI (web/lantern/dist); `npm run dev` there proxies to a local lode-lantern
+make fuzz / crash / bench / warp      # fuzz targets, kill -9 crash test, micro-benchmarks, warp S3 load test (needs make up)
+make s3compat-report  # full ceph/s3-tests run -> docs/s3-compat.md
 make lantern-watch / lantern-check   # record Lantern's live stream around `make chaos` and assert it showed failure, repair flows, recovery
 ./bin/lode-foreman    # MCP server: stdio by default, -http :9100, -allow-write for write tools
 ./bin/lode veins      # operator CLI (LODE_LEDGER_DSN): veins, vein drain|undrain|remove, repairs, bucket create -ec K+M, quota set|list
@@ -209,7 +211,7 @@ Agent-native surface. Read-only tools are default; mutating tools require `--all
 - Benchmarks (`warp`) and a perf regression job.
 - Fuzzing for manifest/segment parsers; crash-consistency tests (kill -9 during writes).
 - TLS everywhere, key rotation, signed release images, Helm chart (optional).
-- **Exit:** tagged `v0.1.0` release with docs, compose quick-start, and a published compatibility matrix.
+- **Exit:** tagged `v0.1.0` release with docs, compose quick-start, and a published compatibility matrix. ✅
 
 ---
 

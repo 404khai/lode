@@ -59,7 +59,7 @@ jobs:
             curl -sf localhost:9090/metrics | grep -q '^lode_cluster_veins_available 6' && exit 0; sleep 1
           done
           exit 1
-      - run: WARP_DURATION=1m make warp
+      - run: WARP_DURATION=1m WARP_SECRET_KEY=$(awk '/secret_key:/{print $2; exit}' deploy/adit.example.yaml) make warp
       - run: BENCH_COUNT=6 make bench | tee test/bench/micro.txt
       - uses: actions/upload-artifact@v4
         with: { name: benchmarks, path: "test/bench/*.txt" }

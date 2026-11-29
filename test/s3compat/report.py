@@ -67,6 +67,13 @@ def main():
     w(f"**{tot['pass']} of {run} cases pass** ({100 * tot['pass'] / max(run, 1):.0f}%). "
       f"{tot['skip']} more are skipped by the suite itself (features it marks as optional or AWS-only).")
     w("")
+    unsupported = {"Object Lock / retention", "Server-side encryption", "Bucket policy", "ACLs and grants",
+                   "CORS", "POST object (browser forms)", "Logging and notifications"}
+    sp = sum(len(r["pass"]) for a, r in results.items() if a not in unsupported)
+    sf = sum(len(r["fail"]) for a, r in results.items() if a not in unsupported)
+    w(f"Leaving out the areas Lode does not implement yet (listed below), **{sp} of {sp + sf} pass** "
+      f"({100 * sp / max(sp + sf, 1):.0f}%).")
+    w("")
     w("| Area | Pass | Fail | Pass rate |")
     w("|---|---:|---:|---:|")
     order = [a for a, _ in AREAS] + ["Other"]
