@@ -4,9 +4,13 @@ name: report
 on:
   workflow_dispatch:
   push: { tags: ["v*"] }
+  pull_request: { types: [labeled] }   # label a PR "report" to run it there
+
+# Skip label events for other labels.
 
 jobs:
   s3compat:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'report'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -42,6 +46,7 @@ jobs:
         with: { name: s3-compat, path: "docs/s3-compat.md" }
 
   warp:
+    if: github.event_name != 'pull_request' || github.event.label.name == 'report'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
