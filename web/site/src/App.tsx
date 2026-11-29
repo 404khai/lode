@@ -43,7 +43,7 @@ function Nav() {
           <nav className="nav-links">
             <a href="#product">Product</a>
             <a href="#foreman">Foreman</a>
-            <a href={`${REPO}/tree/main/docs`}>Docs</a>
+            <a href="/docs">Docs</a>
             <a href={`${REPO}/tree/main/docs/adr`}>ADRs</a>
           </nav>
         </div>
@@ -348,7 +348,7 @@ function Footer() {
       <span>© 2026 Lode. Dug by hand.</span>
       <nav>
         <a href={REPO}>GitHub</a>
-        <a href={`${REPO}/tree/main/docs`}>Docs</a>
+        <a href="/docs">Docs</a>
         <a href={`${REPO}/tree/main/docs/adr`}>ADRs</a>
         <a href={`${REPO}/blob/main/LICENSE`}>License</a>
       </nav>
